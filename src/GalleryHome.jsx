@@ -76,7 +76,7 @@ export default function GalleryHome(){
    <Link to="/dishes" className="mosaic-wide"><img src="/assets/scans/kitchen-05.jpg" alt="The cookbook index, with dishes and the names of cooks."/><span>The cookbook index <b>Food</b></span></Link>
    <Link to="/dishes/RAAH-0001#recipe" className="mosaic-tall"><img src="/assets/scans/kitchen-21.jpg" alt="A recipe page from From Bhagnari Kitchen."/><span>Khatti Dal <b>A recipe</b></span></Link>
    <Link to="/journey#sindh"><img src="/assets/scans/history-06.jpg" alt="A history booklet page on life in Sindh."/><span>Sindh</span></Link>
-   <Link to="/voices"><img src="/assets/scans/kitchen-45.jpg" alt="A later page from the community cookbook."/><span>Voices</span></Link>
+   <Link to="/voices" className="mosaic-voice"><img src="/assets/images/voice-03-portrait.jpg" alt="An elder seated in a doorway. Open the listening room."/><i aria-hidden="true"><Icon name="mic" size={18}/></i><span>Voices <b>Listen</b></span></Link>
    <Link to="/collections"><img src="/assets/scans/panchayat-01.jpg" alt="The opening page of the Panchayat records."/><span>Records</span></Link>
   </section>
   <section className="gallery-band">
