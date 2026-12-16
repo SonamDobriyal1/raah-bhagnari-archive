@@ -1,95 +1,222 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Icon,Link} from './components.jsx';
-import {chapters,historySource,cookbookSource} from './library.js';
-import {PerspectiveCarousel} from './PerspectiveCarousel.jsx';
+import {dictionary,recipes,word} from './catalog.js';
+import {chapters,resources} from './library.js';
 
-const exhibits=[
- {href:'/journey#origins',image:'/assets/scans/history-04.jpg',alt:'The origins page from Hari K. Nasta’s Bhagnari history booklet.',mark:'On the page',when:'Origins',title:'Bhag & Nar',note:chapters[0].place},
- {href:'/dishes/RAAH-0027#recipe',image:'/assets/scans/kitchen-29.jpg',alt:'Koki recipe page from the community cookbook, credited to Kanika Dudeja.',mark:'In the kitchen',when:'Cookbook p. 29',title:'Koki',note:'Flour, ghee, onion, green chillies.'},
- {href:'/journey#bombay',image:'/assets/scans/history-10.jpg',alt:'A page from the community history covering life after Partition.',mark:'After 1948',when:'Mahim',title:'A neighbourhood, rebuilt',note:chapters[3].place},
- {href:'/collections',image:'/assets/scans/aarti-01.jpg',alt:'The first page of the community aarti book.',mark:'In the gathering',when:'Aarti book',title:'Prayers kept at home',note:'Songs for family worship.'}
+const film='/assets/video/raah-bhagnari-journey.mp4';
+const sampleWords=['RAAH-0027','RAAH-0001','RAAH-0372'].map(id=>word(id)).filter(Boolean);
+const historyStops=[
+ {chapter:chapters[0],image:'/assets/scans/history-04.jpg',kicker:'01 · Origins',alt:'A page from the community history on Bhag and Nar.'},
+ {chapter:chapters[1],image:'/assets/scans/history-06.jpg',kicker:'02 · 1800s',alt:'A history booklet page on life in Sindh.'},
+ {chapter:chapters[2],image:'/assets/scans/history-08.jpg',kicker:'03 · 1947',alt:'A history booklet page on the crossing from Karachi.'},
+ {chapter:chapters[3],image:'/assets/scans/history-10.jpg',kicker:'04 · Mahim',alt:'A page from the community history on life in Bombay after Partition.'}
 ];
 
-const frames=[
- {href:historySource+'#page=4',image:'/assets/scans/history-04.jpg',alt:'History booklet, page 4, on the origins in Bhag and Nar.',mark:'On the page',when:'Before migration',title:'Bhag & Nar'},
- {href:historySource+'#page=8',image:'/assets/scans/history-08.jpg',alt:'History booklet page on the crossing from Karachi.',mark:'Across the sea',when:'1947–48',title:'Karachi to Bombay'},
- {href:'/dishes/RAAH-0027#recipe',image:'/assets/scans/kitchen-29.jpg',alt:'The Koki page in From Bhagnari Kitchen.',mark:'In the kitchen',when:'Cookbook p. 29',title:'Koki'},
- {href:cookbookSource+'#page=5',image:'/assets/scans/kitchen-05.jpg',alt:'The community cookbook index of dishes and cooks.',mark:'A register',when:'60 pages',title:'From Bhagnari Kitchen'},
- {href:'/collections',image:'/assets/scans/aarti-01.jpg',alt:'Opening page of the community aarti book.',mark:'In the gathering',when:'36 pages',title:'The aarti book'},
- {href:'/collections',image:'/assets/scans/panchayat-01.jpg',alt:'A page from the Panchayat records after Partition.',mark:'After Partition',when:'11 pages',title:'The Panchayat records'}
-];
-
-const slides=[
- {src:'/assets/images/sections/journey.jpg',href:'/journey',alt:'A map of Balochistan from the community history.',label:'The journey'},
- {src:'/assets/images/dishes/RAAH-0027.jpg',href:'/dishes',alt:'Koki, from the community cookbook.',label:'Cookbook'},
- {src:'/assets/scans/aarti-01.jpg',href:'/collections',alt:'The cover of the community aarti book.',label:'Books'},
- {src:'/assets/images/sections/dictionary.jpg',href:'/words',alt:'घर, home, from the living dictionary.',label:'Dictionary'},
- {src:'/assets/images/voice-02-portrait.jpg',href:'/community',alt:'A portrait of an elder in a pink turban.',label:'Community'}
-];
-
-function ArchiveCarousel(){
- const [index,setIndex]=useState(0);
- const count=frames.length;
- const move=step=>setIndex(current=>(current+step+count)%count);
+function JourneyFilm(){
+ const videoRef=useRef(null);
+ const [paused,setPaused]=useState(false);
  useEffect(()=>{
-  const timer=setInterval(()=>move(1),7000);
-  return ()=>clearInterval(timer);
+  const video=videoRef.current;
+  if(!video)return;
+  const reduced=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced){video.pause();setPaused(true);return;}
+  video.play().catch(()=>setPaused(true));
  },[]);
- const shown=[(index+count-1)%count,index,(index+1)%count];
- const current=frames[index];
- return <section className="archive-carousel" aria-roledescription="carousel" aria-label="Pages from the archive">
-  <div className="carousel-stage">
-   {shown.map((frameIndex,place)=>{
-    const frame=frames[frameIndex];
-    const center=place===1;
-    return <a key={frame.image+place} className={'carousel-frame place-'+place} href={frame.href} tabIndex={center?0:-1} aria-hidden={center?undefined:true}>
-     <img src={frame.image} alt={center?frame.alt:''}/>
-    </a>;
-   })}
+ function toggle(){
+  const video=videoRef.current;
+  if(!video)return;
+  if(video.paused){video.play().catch(()=>{});setPaused(false);}
+  else{video.pause();setPaused(true);}
+ }
+ return <div className="home-film">
+  <div className="home-film-frame">
+   <video ref={videoRef} autoPlay muted loop playsInline controls preload="metadata" poster="/assets/images/sections/journey.jpg">
+    <source src={film} type="video/mp4"/>
+   </video>
   </div>
-  <div className="carousel-caption">
-   <button type="button" className="carousel-arrow" aria-label="Previous page" onClick={()=>move(-1)}><Icon/></button>
-   <div>
-    <p><i/>{current.mark} <span>{current.when}</span></p>
-    <h2>{current.title}</h2>
+  <div className="home-film-caption">
+   <p>From Bhag &amp; Nar to Mahim — our story in motion</p>
+   <button type="button" onClick={toggle}>{paused?'Play film':'Pause film'}</button>
+  </div>
+ </div>;
+}
+
+function WordRecall(){
+ const [index,setIndex]=useState(0);
+ const entry=sampleWords[index]||sampleWords[0];
+ if(!entry)return null;
+ return <article className="home-recall">
+  <div>
+   <div className="home-recall-top"><span>Language · {dictionary.length} words</span><button type="button" onClick={()=>setIndex(current=>(current+1)%sampleWords.length)}>Another word</button></div>
+   <div className="home-word">
+    <div><b lang={entry.devanagari?'hi':undefined}>{entry.devanagari||entry.headword}</b><span>{entry.headword}{entry.theme?` · ${entry.theme}`:''}</span></div>
+    <p>{entry.meaning}</p>
    </div>
-   <button type="button" className="carousel-arrow" aria-label="Next page" onClick={()=>move(1)}><Icon/></button>
+   <h3>The words we grew up hearing</h3>
+   <p>A familiar Bhagnari word, and the way it was used at home.</p>
   </div>
- </section>;
+  <Link to={'/words/'+entry.id}>Rediscover our language <Icon size={16}/></Link>
+ </article>;
 }
 
 export default function GalleryHome(){
- return <>
-  <section className="gallery-hero">
-   <p className="eyebrow">The living archive</p>
-   <h1>Where every <em>word</em><br/>tells a story</h1>
-   <PerspectiveCarousel images={slides}/>
-  </section>
-  <section id="archive-rooms" className="exhibit-grid wrap" aria-label="Rooms of the archive">
-   {exhibits.map(item=><Link key={item.title} to={item.href} className="exhibit-card">
-    <img src={item.image} alt={item.alt}/>
-    <div><p><i/>{item.mark} <span>{item.when}</span></p><h2>{item.title}</h2><small>{item.note}</small></div>
-   </Link>)}
-  </section>
-  <ArchiveCarousel/>
-  <section className="archive-mosaic wrap" aria-label="Pages to browse">
-   <Link to="/dishes" className="mosaic-wide"><img src="/assets/scans/kitchen-05.jpg" alt="The cookbook index, with dishes and the names of cooks."/><span>The cookbook index <b>Food</b></span></Link>
-   <Link to="/dishes/RAAH-0001#recipe" className="mosaic-tall"><img src="/assets/scans/kitchen-21.jpg" alt="A recipe page from From Bhagnari Kitchen."/><span>Khatti Dal <b>A recipe</b></span></Link>
-   <Link to="/journey#sindh"><img src="/assets/scans/history-06.jpg" alt="A history booklet page on life in Sindh."/><span>Sindh</span></Link>
-   <Link to="/voices" className="mosaic-voice"><img src="/assets/images/voice-03-portrait.jpg" alt="An elder seated in a doorway. Open the listening room."/><i aria-hidden="true"><Icon name="mic" size={18}/></i><span>Voices <b>Listen</b></span></Link>
-   <Link to="/collections"><img src="/assets/scans/panchayat-01.jpg" alt="The opening page of the Panchayat records."/><span>Records</span></Link>
-  </section>
-  <section className="gallery-band">
-   <Link to="/journey" className="band-photo band-a"><img src="/assets/scans/history-14.jpg" alt="A page from the community history. Open the journey."/></Link>
-   <Link to="/dishes" className="band-photo band-b"><img src="/assets/scans/kitchen-29.jpg" alt="The Koki page from the cookbook. Open the kitchens."/></Link>
-   <Link to="/collections" className="band-photo band-c"><img src="/assets/scans/aarti-01.jpg" alt="The cover of the aarti book. Open the books."/></Link>
-   <Link to="/collections" className="band-photo band-d"><img src="/assets/scans/panchayat-01.jpg" alt="The Panchayat report. Open the books."/></Link>
-   <Link to="/dishes" className="band-photo band-e"><img src="/assets/scans/kitchen-03.jpg" alt="The cover of From Bhagnari Kitchen. Open the kitchens."/></Link>
+ useEffect(()=>{
+  document.body.classList.add('home-has-cta');
+  return ()=>document.body.classList.remove('home-has-cta');
+ },[]);
+ const recipeCount=recipes.filter(recipe=>!recipe.community).length;
+ return <div className="home-screen">
+  <section className="home-hero" id="top">
+   <div className="home-hero-copy">
+    <p className="home-kicker">A living archive of the Bhagnari community</p>
+    <h1>Borders changed. Our roots remained.</h1>
+    <p>From southern Balochistan through Sindh to India in 1947. A community carried its language, kitchens, and warmth across every border.</p>
+    <div className="home-actions">
+     <Link to="/contribute" className="home-button">Contribute a memory</Link>
+     <a href="#home-memories" className="home-button home-button-ghost">Explore our heritage</a>
+    </div>
+    <p className="home-quiet">A photograph. A familiar word. A family recipe. A story only your grandparents remember.</p>
+    <a href="#home-history" className="home-down">Discover our story <Icon size={16}/></a>
+   </div>
    <div>
-    <p className="eyebrow">Add your page</p>
-    <h2>Your family holds a page we have not read.</h2>
-    <Link to="/contribute" className="button button-light">Offer a page <Icon name="plus"/></Link>
+    <JourneyFilm/>
+    <div className="home-chips">
+     <span><b>01 · Origins</b> Balochistan</span>
+     <span><b>02 · 1800s</b> Sindh</span>
+     <span><b>03 · 1947</b> Partition</span>
+     <span><b>04 · Today</b> Living heritage</span>
+    </div>
    </div>
   </section>
- </>;
+
+  <section className="home-band" id="home-history">
+   <div className="home-intro">
+    <p className="home-kicker">History of the community</p>
+    <h2>From Bhag and Nar, across the sea, to a neighbourhood rebuilt.</h2>
+    <p>The Bhagnari name is traced to families from Bhag and Nar, in the Kachhi plain of Balochistan. Through the nineteenth century they made homes in Sindh. In 1947 most left Karachi by sea for Bombay, and rebuilt a neighbourhood in Mahim.</p>
+   </div>
+   <div className="home-history">
+    {historyStops.map(stop=><article key={stop.chapter.id}>
+     <img src={stop.image} alt={stop.alt}/>
+     <div>
+      <p>{stop.kicker}</p>
+      <h3>{stop.chapter.title}</h3>
+      <small>{stop.chapter.place}</small>
+      <p>{stop.chapter.body}</p>
+      <Link to={'/journey#'+stop.chapter.id}>Read this chapter <Icon size={16}/></Link>
+     </div>
+    </article>)}
+   </div>
+   <p className="home-history-more">{chapters[4].body} <Link to={'/journey#'+chapters[4].id}>Later journeys <Icon size={16}/></Link></p>
+  </section>
+
+  <section className="home-band home-memories" id="home-memories">
+   <div className="home-memories-head">
+    <div>
+     <p className="home-kicker">Generations of memories</p>
+     <h2>One shared heritage.</h2>
+     <p>Perhaps it is the sound of a familiar language, the aroma of something cooking, or a story you heard growing up. What home means is already somewhere in this archive.</p>
+    </div>
+    <dl>
+     <div><dt>{dictionary.length}</dt><dd>words preserved</dd></div>
+     <div><dt>{recipeCount}</dt><dd>traditional recipes</dd></div>
+     <div><dt>{resources.length}</dt><dd>community books</dd></div>
+    </dl>
+   </div>
+   <div className="home-recall-grid">
+    <WordRecall/>
+    <article className="home-recall home-recall-split">
+     <img src="/assets/images/dishes/RAAH-0027.jpg" alt="Koki, from the community cookbook."/>
+     <div>
+      <p>In the kitchen · Cookbook</p>
+      <h3>The taste of home</h3>
+      <p>Family recipes, from morning Koki to Khatti Dal, with the cook’s name kept beside the dish.</p>
+      <Link to="/dishes/RAAH-0027#recipe">Explore our kitchen <Icon size={16}/></Link>
+     </div>
+    </article>
+    <article className="home-recall home-recall-quote">
+     <div>
+      <p>Oral histories</p>
+      <blockquote>A dish is a sentence. A word is a route. A route is somebody’s grandmother.</blockquote>
+      <h3>The stories we inherited</h3>
+      <p>Memories recorded by elders, and the ones a family is still ready to tell.</p>
+     </div>
+     <Link to="/voices">Listen to our elders <Icon size={16}/></Link>
+    </article>
+    <article className="home-recall home-recall-split">
+     <img src="/assets/images/voice-02-portrait.jpg" alt="An elder in a pink turban."/>
+     <div>
+      <p>Family album</p>
+      <h3>The faces we remember</h3>
+      <p>Photographs of gatherings, and the quiet pictures a family still keeps at home.</p>
+      <Link to="/photographs">Open the family album <Icon size={16}/></Link>
+     </div>
+    </article>
+   </div>
+   <div className="home-archive">
+    <Link to="/dishes" className="home-archive-feature">
+     <img src="/assets/images/dishes/RAAH-0024.jpg" alt="Khatti Dal, from the community cookbook."/>
+     <div><p>{recipeCount} recipes</p><h3>Traditional recipes</h3><span>Browse the cookbook</span></div>
+    </Link>
+    <Link to="/words" className="home-archive-note">
+     <p>{dictionary.length} words</p><h3>Bhagnari dictionary</h3><span>Search the dictionary</span>
+    </Link>
+    <Link to="/collections"><img src="/assets/scans/panchayat-01.jpg" alt="The opening page of the Panchayat records."/><div><p>{resources.length} community books</p><h3>Historical books</h3><span>Read the collections</span></div></Link>
+    <Link to="/photographs"><img src="/assets/images/voice-03-portrait.jpg" alt="An elder seated in a doorway."/><div><p>Photographs</p><h3>Family photographs</h3><span>View photographs</span></div></Link>
+    <div className="home-archive-stack">
+     <Link to="/voices"><div><p>Listen</p><h3>Community voices</h3></div><Icon name="mic" size={22}/></Link>
+     <Link to="/journey"><div><p>Map</p><h3>Migration journey</h3></div><Icon size={22}/></Link>
+     <Link to="/community"><div><p>Shared stories</p><h3>Community pages</h3></div><Icon name="book" size={22}/></Link>
+    </div>
+   </div>
+  </section>
+
+  <section className="home-band home-offer" id="contribute">
+   <div className="home-intro">
+    <p className="home-kicker">Contribute to Raah</p>
+    <h2>Somewhere in your home, a piece of our history is waiting.</h2>
+    <p>An old photograph. A recipe in a notebook. A story your grandfather tells. A word you remember hearing as a child. What seems ordinary to you can be the page someone else is looking for.</p>
+   </div>
+   <div className="home-offer-grid">
+    <Link to="/contribute?type=photograph"><Icon name="plus" size={22}/><h3>Share a photograph</h3><p>A family portrait, a wedding, or a street you still recognise.</p></Link>
+    <Link to="/contribute?type=voice"><Icon name="mic" size={22}/><h3>Record a memory</h3><p>An elder’s voice, or a short story in Bhagnari or English.</p></Link>
+    <Link to="/contribute?type=recipe"><Icon name="book" size={22}/><h3>Share a family recipe</h3><p>A dish from your kitchen, and the person who taught it to you.</p></Link>
+    <Link to="/contribute?type=word"><Icon name="book" size={22}/><h3>Contribute a word</h3><p>A household phrase or a proverb the dictionary does not have yet.</p></Link>
+    <Link to="/journey"><Icon size={22}/><h3>Tell your family’s journey</h3><p>Where your family lived, and where they rebuilt.</p></Link>
+    <Link to="/contribute?type=memory&title=A%20family%20document"><Icon name="plus" size={22}/><h3>Offer a document</h3><p>A letter, an invitation, a prayer book, or a Panchayat paper.</p></Link>
+   </div>
+   <div className="home-offer-note">
+    <p>Every submission is read by the curator. You choose how your name is credited. Nothing is published until it is approved, and your email or phone stays private.</p>
+    <Link to="/contribute" className="home-button">Add your memory to Raah</Link>
+   </div>
+  </section>
+
+  <section className="home-band home-close" id="community">
+   <article>
+    <p className="home-kicker">Ask your grandparents</p>
+    <h2>Some stories are only one conversation away.</h2>
+    <p>Sit with someone from an older generation. Ask about their first home, the language they spoke, or a taste they still miss.</p>
+    <blockquote>What is one thing about your childhood that you wish younger generations could experience?</blockquote>
+    <Link to="/contribute?type=voice" className="home-button">Start a conversation</Link>
+   </article>
+   <article>
+    <p className="home-kicker">Community</p>
+    <h2>Built by us. Kept for those who come after.</h2>
+    <p>Every archive begins with a first memory. Yours could be the next.</p>
+    <Link to="/contribute" className="home-button home-button-line">Make a contribution</Link>
+   </article>
+  </section>
+
+  <section className="home-final">
+   <p className="home-kicker">Add your page</p>
+   <h2>One day, someone will come looking for their roots.</h2>
+   <p>They may want to know where their family came from, what their grandparents sounded like, or how a familiar dish became part of their childhood. What is kept today is what they can find tomorrow.</p>
+   <div className="home-actions">
+    <Link to="/contribute" className="home-button home-button-paper">Preserve a memory</Link>
+    <a href="#home-memories" className="home-button home-button-ghost">Explore the archive</a>
+   </div>
+   <p className="home-sign">Raah — our roots, our journeys, our stories.</p>
+  </section>
+  <a href="#contribute" className="home-mobile-cta">Contribute a memory</a>
+ </div>;
 }
