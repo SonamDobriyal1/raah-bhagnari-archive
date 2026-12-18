@@ -5,8 +5,8 @@ import {dishPhotoLinks} from '../src/dishPhotos.js';
 import {displayMeaning,themes} from '../src/library.js';
 import {routeLabel} from '../src/routeStops.js';
 import * as cloud from './cloud-desk.js';
-import {readContributionAudio,readContributionPhoto,storeContributionPhoto} from './supabase-storage.js';
-import {contributionRecord,registerContributions,reviewContribution} from './register-queue.js';
+import {deleteContributionObject,readContributionAudio,readContributionPhoto,storeContributionPhoto} from './supabase-storage.js';
+import {contributionRecord,registerContributions,removeContribution,reviewContribution} from './register-queue.js';
 import {supabaseConfigured,supabaseRest} from './supabase-rest.js';
 
 let root=process.cwd();
@@ -654,6 +654,88 @@ export function publishDishPhoto(reference){
     published.recipes.push(wordIds.length?{...photo,source:`Shared dish photo ${reference}`}:{...photo,status:'album-photo',source:`Album photo ${reference}`});
     await savePublished(published);
     await reviewContribution(reference,'approved');
+    return deskWithRegister();
+  });
+}
+
+async function registerRow(reference,type,missing){
+  const row=await contributionRecord(reference);
+  if(!row)throw fail(404,missing);
+  if(row.type!==type)throw fail(400,`Only a ${type} from the register can be published this way.`);
+  if(row.access==='Private research only')throw fail(400,'This was offered for private research, so it stays off the page.');
+  return row;
+}
+
+function communityWord(row,id,source){
+  const headword=clip(row.title,80);
+  const meaning=displayMeaning(clip(row.message,2000));
+  if(!headword||!meaning)throw fail(400,'Please add the word and its meaning before approving it.');
+  return {
+    id,
+    headword,
+    devanagari:/[\u0900-\u097F]/.test(headword)?headword:'',
+    meaning,
+    example:'',
+    translation:'',
+    theme:'Everyday Life and Expressions',
+    hindiMeaning:null,
+    notes:[`Offered by ${sharedCredit(row.credit,row.name)}`],
+    status:'verified',
+    source
+  };
+}
+
+export function publishRegisterWord(reference){
+  return enqueue(async()=>{
+    const row=await registerRow(reference,'word','That word could not be found.');
+    const published=await readPublished();
+    const source=`Register word ${reference}`;
+    if(row.status==='approved'||published.words.some(item=>item.source===source))throw fail(409,'That word is already in the dictionary.');
+    published.words.push(communityWord(row,await nextWordId(published.words),source));
+    await savePublished(published);
+    await reviewContribution(reference,'approved');
+    return deskWithRegister();
+  });
+}
+
+export function publishRegisterTranslation(reference){
+  return enqueue(async()=>{
+    const row=await registerRow(reference,'translation','That translation could not be found.');
+    const published=await readPublished();
+    const source=`Register translation ${reference}`;
+    if(row.status==='approved'||published.words.some(item=>item.source===source))throw fail(409,'That translation is already on the site.');
+    const record=/^RAAH-\d{4}$/i.test(row.record||'')?row.record.toUpperCase():'';
+    const target=record&&(published.words.find(word=>word.id===record&&word.status!=='translation')||(await sourceEntries()).find(word=>word.id===record));
+    const id=await nextWordId(published.words);
+    if(target){
+      const text=clip(row.message,2000);
+      if(!text)throw fail(400,'Please add the translation before approving it.');
+      published.words.push({
+        id,
+        headword:clip(row.title,80)||target.headword,
+        devanagari:target.devanagari||'',
+        meaning:text,
+        example:'',
+        translation:'',
+        theme:themeNames.includes(target.theme)?target.theme:'Everyday Life and Expressions',
+        hindiMeaning:null,
+        notes:[`record:${target.id}`,`credit:${sharedCredit(row.credit,row.name)}`],
+        status:'translation',
+        source
+      });
+    }else published.words.push(communityWord(row,id,source));
+    await savePublished(published);
+    await reviewContribution(reference,'approved');
+    return deskWithRegister();
+  });
+}
+
+export function deleteRegisterEntry(reference){
+  return enqueue(async()=>{
+    const row=await contributionRecord(reference);
+    if(!row)throw fail(404,'That submission has already been deleted.');
+    if(row.storage_path)await deleteContributionObject(row.storage_bucket,row.storage_path);
+    await removeContribution(reference);
     return deskWithRegister();
   });
 }

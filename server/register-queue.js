@@ -28,6 +28,12 @@ export async function contributionRecord(reference){
   return Array.isArray(rows)?rows[0]:null;
 }
 
+export async function removeContribution(reference){
+  if(!supabaseConfigured())throw fail(503,'Supabase is not configured yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server.');
+  if(!/^RAAH-C-[0-9a-f-]{36}$/i.test(reference||''))throw fail(400,'That register entry could not be found.');
+  await supabaseRest('contributions',{method:'DELETE',query:`reference=eq.${encodeURIComponent(reference)}`,prefer:'return=minimal'});
+}
+
 export async function reviewContribution(reference,status){
   if(!supabaseConfigured())throw fail(503,'Supabase is not configured yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server.');
   if(!/^RAAH-C-[0-9a-f-]{36}$/i.test(reference||''))throw fail(400,'That register entry could not be found.');

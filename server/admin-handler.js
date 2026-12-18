@@ -71,7 +71,10 @@ export default async function handler(req,res){
       '/contributions/publish-photo':()=>store.publishDishPhoto(body.reference),
       '/contributions/publish-pronunciation':()=>store.publishPronunciation(body.reference),
       '/contributions/publish-memory':()=>store.publishMemory(body.reference),
-      '/contributions/publish-recipe':()=>store.publishRegisterRecipe(body.reference)
+      '/contributions/publish-recipe':()=>store.publishRegisterRecipe(body.reference),
+      '/contributions/publish-word':()=>store.publishRegisterWord(body.reference),
+      '/contributions/publish-translation':()=>store.publishRegisterTranslation(body.reference),
+      '/contributions/delete':()=>store.deleteRegisterEntry(body.reference)
     };
     const action=actions[route];
     if(!action)return res.status(404).json({error:'That curator action does not exist.'});

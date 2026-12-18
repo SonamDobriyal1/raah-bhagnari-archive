@@ -138,10 +138,14 @@ button,input,select{min-height:44px}
 .admin-panels{display:grid;gap:22px}
 .admin-card{border:1px solid #c0aa86;background:#f7f1e5;padding:22px}
 .admin-card h2,.admin-row h3{margin:0 0 8px}
+.admin-card h3{margin:22px 0 8px;font-family:var(--serif);font-size:22px;font-weight:500}
 .admin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
 .admin-row label,.admin-card>label{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:14px}
 .admin-row input,.admin-row textarea,.admin-card>label input{width:100%;padding:11px 12px;border:1px solid var(--line);background:#fffcf4;font:inherit}
 .admin-actions{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.admin-delete{color:#7c2430}
+.family-translation{margin:0 0 12px}
+.family-translation small{display:block;color:#594238;margin-top:4px}
 .admin-desk{padding-bottom:72px}
 @media(max-width:700px){.admin-row{grid-template-columns:1fr}.community-block h2{font-size:30px}}
 .family-journeys{display:grid;gap:56px;margin-bottom:48px}

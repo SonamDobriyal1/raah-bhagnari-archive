@@ -1,7 +1,7 @@
 export const normalise = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export function searchEntries(entries, query='', theme='All themes') {
   const q=normalise(query);const terms=q.split(/\s+/).filter(Boolean);
-  const selected=entries.filter(e=>(theme==='All themes'||e.theme===theme)&&terms.every(t=>normalise([e.headword,e.devanagari,e.meaning,e.hindiMeaning,e.id,e.example,e.translation].join(' ')).includes(t)));
+  const selected=entries.filter(e=>{const family=(e.familyTranslations||[]).map(item=>item.text).join(' ');return (theme==='All themes'||e.theme===theme)&&terms.every(t=>normalise([e.headword,e.devanagari,e.meaning,e.hindiMeaning,e.id,e.example,e.translation,family].join(' ')).includes(t))});
   if(!q)return selected;
   const clean=s=>normalise(s).replace(/[.!?]+$/,'').trim();
   function rank(e){

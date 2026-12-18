@@ -86,6 +86,14 @@ export async function readStoredImage(objectName){
   return Buffer.from(await response.arrayBuffer());
 }
 
+export async function deleteContributionObject(bucket,storagePath){
+  const photo=/^RAAH-C-[0-9a-f-]{36}\/photo\.(jpg|png|webp)$/i.test(storagePath||'');
+  const audio=/^RAAH-C-[0-9a-f-]{36}\/recording\.(webm|m4a|ogg|wav|mp3)$/i.test(storagePath||'');
+  if(!/^archive-[a-z0-9-]{1,48}$/.test(bucket||'')||!(photo||audio))return;
+  const response=await fetch(new URL(`/storage/v1/object/${bucket}`,projectUrl()),{method:'DELETE',headers:headers({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:[storagePath]}),signal:AbortSignal.timeout(15000)});
+  if(!response.ok&&response.status!==404)throw fail(502,'The file could not be removed.');
+}
+
 export async function deleteStoredImage(objectName){
   const pending=/^pending\/([\w.-]+)$/.exec(objectName||'');
   const published=/^((?:journeys|recipes)\/[\w.-]+)$/.exec(objectName||'');

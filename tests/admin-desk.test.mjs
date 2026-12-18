@@ -32,6 +32,44 @@ test('published words, journeys and recipes merge without exposing removals twic
   assert.equal(merged.journeys[0].title,'Across');
 });
 
+test('an approved family translation stays on its word and can be deleted without hiding that word',async()=>{
+  const merged=mergeSiteContent({
+    baseWords:[{id:'RAAH-0001',headword:'Gharr',meaning:'Home.',notes:[]}],
+    baseRecipes:[],
+    published:{words:[
+      {id:'RAAH-0642',headword:'Gharr',meaning:'घर',theme:'Everyday Life and Expressions',notes:['record:RAAH-0001','credit:Meera'],status:'translation',source:'Register translation RAAH-C-11111111-1111-1111-1111-111111111111'},
+      {id:'RAAH-0643',headword:'Naya',meaning:'New.',status:'verified'}
+    ],recipes:[]}
+  });
+  assert.deepEqual(merged.words.map(word=>word.id),['RAAH-0001','RAAH-0643']);
+  assert.deepEqual(merged.words[0].familyTranslations,[{id:'RAAH-0642',text:'घर',credit:'Meera'}]);
+
+  const previous={ADMIN_EMAIL:process.env.ADMIN_EMAIL,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD,ADMIN_SESSION_SECRET:process.env.ADMIN_SESSION_SECRET};
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'raah-desk-'));
+  process.env.ADMIN_EMAIL='curator@example.com';
+  process.env.ADMIN_PASSWORD='correct-horse';
+  process.env.ADMIN_SESSION_SECRET='test-signing-key';
+  clearLoginAttempts();
+  setContentRoot(root);
+  await fs.mkdir(path.join(root,'content'),{recursive:true});
+  await fs.mkdir(path.join(root,'public','data'),{recursive:true});
+  await fs.writeFile(path.join(root,'content','dictionary.json'),JSON.stringify([{id:'RAAH-0001',headword:'Gharr',meaning:'Home.'}]));
+  await fs.writeFile(path.join(root,'public','data','site-content.json'),JSON.stringify({journeys:[],words:[{id:'RAAH-0642',headword:'Gharr',meaning:'घर',theme:'Everyday Life and Expressions',notes:['record:RAAH-0001','credit:Meera'],status:'translation'}],removedWordIds:[],removedWords:[],recipes:[]}));
+  try{
+    const login=await call(handler,'/login',{email:'curator@example.com',password:'correct-horse'});
+    const authed={cookie:login.headers['Set-Cookie'].split(';')[0]};
+    const removed=await call(handler,'/words/remove',{id:'RAAH-0642'},authed);
+    assert.equal(removed.code,200);
+    assert.equal(removed.data.published.words.length,0);
+    assert.deepEqual(removed.data.published.removedWordIds,[]);
+  }finally{
+    setContentRoot(process.cwd());
+    clearLoginAttempts();
+    for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value}
+    await fs.rm(root,{recursive:true,force:true});
+  }
+});
+
 test('the curator desk signs in, publishes, and keeps private contact off the public record',async()=>{
   const previous={ADMIN_EMAIL:process.env.ADMIN_EMAIL,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD,ADMIN_SESSION_SECRET:process.env.ADMIN_SESSION_SECRET};
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'raah-desk-'));
